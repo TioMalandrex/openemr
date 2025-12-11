@@ -20,13 +20,10 @@
 
 require_once("../globals.php");
 
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Twig\TwigFactory;
 use OpenEMR\Common\Uuid\UniqueInstallationUuid;
 use OpenEMR\Services\ProductRegistrationService;
 use OpenEMR\Services\VersionService;
-
-$twig = new TwigContainer();
-$t = $twig->getTwig();
 
 $versionService = new VersionService();
 
@@ -38,7 +35,7 @@ $userManual = ($GLOBALS['user_manual_link'] === '')
 // Collect registered email, if applicable
 $emailRegistered = (new ProductRegistrationService())->getRegistrationEmail() ?? '';
 
-$viewArgs = [
+echo TwigFactory::createInstance()->render('core/about.html.twig', [
     'onlineSupportHref' => $GLOBALS["online_support_link"],
     'ackHref' => "../../acknowledge_license_cert.html",
     'applicationTitle' => $openemr_name,
@@ -50,7 +47,5 @@ $viewArgs = [
     'displayAcknowledgements' => $GLOBALS['display_acknowledgements'],
     'displayDonations' => $GLOBALS['display_donations_link'],
     'displayReview' => $GLOBALS['display_review_link'],
-    'emailRegistered' => $emailRegistered
-];
-
-echo $t->render('core/about.html.twig', $viewArgs);
+    'emailRegistered' => $emailRegistered,
+]);
