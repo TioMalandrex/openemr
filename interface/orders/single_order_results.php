@@ -18,6 +18,7 @@ require_once($GLOBALS["include_root"] . "/orders/single_order_results.inc.php");
 use Mpdf\Mpdf;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\Header;
 use OpenEMR\Pdf\Config_Mpdf;
@@ -29,7 +30,8 @@ if (!$thisauth) {
     exit;
 }
 
-$orderid = intval($_GET['orderid']);
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$orderid = (int)$_GET['orderid'];
 
 $finals_only = empty($_POST['form_showall']);
 
@@ -62,7 +64,7 @@ if (!empty($_POST['form_send_to_portal'])) {
     require_once($GLOBALS["include_root"] . "/cmsportal/portal.inc.php");
     $config_mpdf = Config_Mpdf::getConfigMpdf();
     $pdf = new mPDF($config_mpdf);
-    if ($_SESSION['language_direction'] == 'rtl') {
+    if ($session->get('language_direction') === 'rtl') {
         $pdf->SetDirectionality('rtl');
     }
     ob_start();

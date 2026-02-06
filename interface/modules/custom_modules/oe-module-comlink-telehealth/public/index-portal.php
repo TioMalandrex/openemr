@@ -29,7 +29,9 @@ $skipLandingPageError = true;
 require_once "../../../../../portal/verify_session.php";
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Bootstrap;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 $kernel = $GLOBALS['kernel'];
 $bootstrap = new Bootstrap($kernel->getEventDispatcher(), $kernel);
 $roomController = $bootstrap->getTeleconferenceRoomController(true);
@@ -38,6 +40,6 @@ if (!empty($_SERVER['HTTP_APICSRFTOKEN'])) {
 }
 $action = $_GET['action'] ?? '';
 $queryVars = $_GET ?? [];
-$queryVars['pid'] = $_SESSION['pid']; // we overwrite any pid value to make sure we only grab this patient.
+$queryVars['pid'] = $session->get('pid'); // we overwrite any pid value to make sure we only grab this patient.
 $roomController->dispatch($action, $queryVars);
 exit;
