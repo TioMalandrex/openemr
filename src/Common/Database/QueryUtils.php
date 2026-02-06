@@ -65,8 +65,12 @@ class QueryUtils
         $recordset = $GLOBALS['adodb']['db']->ExecuteNoLog($sqlStatement, $binds);
 
         if ($recordset === false) {
-            throw new SqlQueryException($sqlStatement, "Failed to execute statement. Error: "
-                . getSqlLastError() . " Statement: " . $sqlStatement);
+            $error = self::getLastError();
+            throw new SqlQueryException(
+                sqlStatement: $sqlStatement,
+                message: "Failed to execute statement. Error: " . $error . " Statement: " . $sqlStatement,
+                sqlError: $error,
+            );
         }
         $list = [];
         while ($record = self::fetchArrayFromResultSet($recordset)) {
@@ -76,8 +80,8 @@ class QueryUtils
     }
     /**
      * Executes the SQL statement passed in and returns a list of all of the values contained in the column
-     * @param $sqlStatement
-     * @param $column string column you want returned
+     * @param string $sqlStatement
+     * @param string $column column you want returned
      * @param array $binds
      * @throws SqlQueryException Thrown if there is an error in the database executing the statement
      * @return array
@@ -115,8 +119,8 @@ class QueryUtils
 
     /**
      * Executes the sql statement and returns an associative array for a single column of a table
-     * @param $sqlStatement The statement to run
-     * @param $column The column you want returned
+     * @param string $sqlStatement The statement to run
+     * @param string $column The column you want returned
      * @param array $binds
      * @throws SqlQueryException Thrown if there is an error in the database executing the statement
      * @return array
@@ -174,9 +178,9 @@ class QueryUtils
      *
      * @param  string  $statement  query
      * @param  array   $binds      binded variables array (optional)
-     * @param  noLog   boolean     if true the sql statement bypasses the database logger, false logs the sql statement
+     * @param  bool    $noLog      if true the sql statement bypasses the database logger, false logs the sql statement
      * @throws SqlQueryException Thrown if there is an error in the database executing the statement
-     * @return recordset
+     * @return ADORecordSet
      */
     public static function sqlStatementThrowException($statement, $binds = [], $noLog = false)
     {
@@ -194,8 +198,12 @@ class QueryUtils
             $recordset = $GLOBALS['adodb']['db']->Execute($statement, $binds, true);
         }
         if ($recordset === false) {
-            throw new SqlQueryException($statement, "Failed to execute statement. Error: "
-                . getSqlLastError() . " Statement: " . $statement);
+            $error = self::getLastError();
+            throw new SqlQueryException(
+                sqlStatement: $statement,
+                message: "Failed to execute statement. Error: " . $error . " Statement: " . $statement,
+                sqlError: $error,
+            );
         }
         return $recordset;
     }
@@ -257,7 +265,12 @@ class QueryUtils
         //   Execute function.
         $recordset = $GLOBALS['adodb']['db']->Execute($statement, $binds, true);
         if ($recordset === false) {
-            throw new SqlQueryException($statement, "Insert failed. SQL error " . getSqlLastError() . " Query: " . $statement);
+            $error = self::getLastError();
+            throw new SqlQueryException(
+                sqlStatement: $statement,
+                message: "Insert failed. SQL error " . $error . " Query: " . $statement,
+                sqlError: $error,
+            );
         }
 
         // Return the correct last id generated using function
@@ -358,9 +371,18 @@ class QueryUtils
         return ($GLOBALS['lastidado'] ?? 0) > 0 ? $GLOBALS['lastidado'] : $GLOBALS['adodb']['db']->Insert_ID();
     }
 
-    public static function querySingleRow(string $sql, array $params = [])
+    /**
+     * Executes a query and returns the first row as an associative array.
+     *
+     * @param  string  $sql     query
+     * @param  array   $params  binded variables array (optional)
+     * @param  bool    $log     if true the sql statement is logged, false bypasses the database logger
+     * @throws SqlQueryException Thrown if there is an error in the database executing the statement
+     * @return array|false
+     */
+    public static function querySingleRow(string $sql, array $params = [], bool $log = true)
     {
-        $result = self::sqlStatementThrowException($sql, $params);
+        $result = self::sqlStatementThrowException($sql, $params, noLog: !$log);
         return self::fetchArrayFromResultSet($result);
     }
 
@@ -389,5 +411,18 @@ class QueryUtils
     public static function affectedRows()
     {
         return $GLOBALS['adodb']['db']->Affected_Rows();
+    }
+
+    /**
+     * Returns the last SQL error message from the database connection.
+     *
+     * Checks the audit engine's error state first, then falls back to
+     * ADODB's ErrorMsg().
+     */
+    public static function getLastError(): string
+    {
+        return !empty($GLOBALS['last_mysql_error'])
+            ? (string) $GLOBALS['last_mysql_error']
+            : (string) $GLOBALS['adodb']['db']->ErrorMsg();
     }
 }
